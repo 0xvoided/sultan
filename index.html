@@ -91,13 +91,21 @@ a { color: inherit; text-decoration: none; }
 .hotbar button { width: 50px; height: 50px; border: 2px solid #1c1c22; background: #000; font-size: 13px; font-weight: 700; letter-spacing: .04em; padding: 0; }
 .hotbar button:hover, .hotbar button.on { border-color: #f1f1f3; }
 .hint { transition: opacity 1s; position: fixed; z-index: 3; left: 50%; bottom: 84px; transform: translateX(-50%); width: max-content; max-width: 94vw; text-align: center; font-size: 13px; font-weight: 500; letter-spacing: .02em; color: #8c8c98; pointer-events: none; }
-.joy { position: fixed; z-index: 3; left: 18px; bottom: 100px; display: none; grid-template: repeat(3, 46px) / repeat(3, 46px); gap: 3px; }
-.joy button { border: 2px solid #333; background: #111a; font-size: 18px; touch-action: none; }
-.touch.joyon .joy { display: grid; }
+.stick { position: fixed; z-index: 3; left: 20px; bottom: 88px; display: none; width: 132px; height: 132px; border-radius: 50%; border: 2px solid #2a2a30; background: #000c; touch-action: none; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #f1f1f3; opacity: .92; pointer-events: none; }
+.lift { position: fixed; z-index: 3; right: 20px; bottom: 88px; display: none; flex-direction: column; gap: 12px; }
+.lift button { display: grid; place-items: center; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 2px solid #2a2a30; background: #000c; touch-action: none; }
+.lift button svg { width: 24px; height: 24px; fill: none; stroke: #f1f1f3; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lift button.held { background: #f1f1f3; }
+.lift button.held svg { stroke: #000; }
+.touch.joyon .stick { display: block; }
+.touch.joyon .lift { display: flex; }
 .cross { display: none; }
 .looking .cross { display: block; }
 .touch .hint { bottom: 82px; }
 .hint.fade { opacity: 0; }
+@media (max-aspect-ratio: 9/10) { .touch .hint { bottom: auto; top: 70px; } }
+@media (max-height: 480px) { .top { display: none; } .hotbar button { width: 42px; height: 42px; } .stick { width: 112px; height: 112px; bottom: 70px; } .lift { bottom: 70px; } .lift button { width: 50px; height: 50px; } }
 #error { position: fixed; inset: 0; display: none; place-items: center; padding: 20px; text-align: center; font-size: 18px; }
 </style>
 </head>
@@ -108,10 +116,10 @@ a { color: inherit; text-decoration: none; }
 <div class="cross"></div>
 <div class="top"><div id="clock">--:--</div><div id="xyz"></div></div>
 <div class="hint" id="hint"></div>
-<div class="joy" id="joy">
-  <span></span><button data-k="KeyW">▲</button><span></span>
-  <button data-k="KeyA">◀</button><button data-k="Space">⇑</button><button data-k="KeyD">▶</button>
-  <span></span><button data-k="KeyS">▼</button><button data-k="KeyC">⇓</button>
+<div class="stick" id="stick"><i></i></div>
+<div class="lift" id="lift">
+  <button data-k="Space" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button data-k="KeyC" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
 </div>
 <nav class="hotbar" id="hotbar"></nav>
 <div id="error">Couldn't load the 3D world. Check your connection and refresh.</div>
@@ -193,43 +201,6 @@ for (const [count, size, color] of [[2200, 1.2, 0x5a6075], [350, 2, 0xb4bcff], [
   stars.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, fog: false })));
 }
 scene.add(stars);
-
-function glow(color, x, y, z, size, opacity) {
-  const c = document.createElement("canvas"); c.width = c.height = 128;
-  const g = c.getContext("2d"), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, color); grad.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-  sprite.position.set(x, y, z); sprite.scale.set(size, size, 1);
-  scene.add(sprite);
-}
-glow("#5b2a9a", -1500, 500, -2600, 3200, .22);
-glow("#12408a", 1600, 300, -2400, 3000, .2);
-glow("#7a1d4f", 300, 900, -2800, 2400, .12);
-glow("#103a5a", -1800, -200, 1500, 3000, .12);
-
-function pixelTexture(base, spots, w = 48, h = 24) {
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const g = c.getContext("2d");
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const n = Math.sin(x * .7 + y * .3) * Math.cos(y * .9 - x * .1) + Math.random() * .6;
-    g.fillStyle = spots[Math.min(spots.length - 1, Math.max(0, Math.floor((n + 1) * spots.length / 3)))] ;
-    g.fillRect(x, y, 1, 1);
-  }
-  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
-  return t;
-}
-const planet = new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16),
-  new THREE.MeshBasicMaterial({ map: pixelTexture(0, ["#050507", "#0b0b12", "#14141f", "#1c1c2c"]), fog: false }));
-planet.position.set(-900, 1250, -2700);
-const ring = new THREE.Mesh(new THREE.RingGeometry(560, 760, 64),
-  new THREE.MeshBasicMaterial({ color: 0x1b1b2a, side: THREE.DoubleSide, transparent: true, opacity: .7, fog: false }));
-ring.rotation.x = 1.25; planet.add(ring);
-scene.add(planet);
-const moon = new THREE.Mesh(new THREE.SphereGeometry(110, 12, 8),
-  new THREE.MeshBasicMaterial({ map: pixelTexture(0, ["#222", "#444", "#666", "#888"], 24, 12), fog: false }));
-moon.position.set(1700, 800, -2500);
-scene.add(moon);
 
 const meteor = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 160)]),
   new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, fog: false }));
@@ -365,7 +336,27 @@ for (const [label, raw] of entries) {
 
 const audio = $("audio");
 audio.src = config.songFile || "song.mp3";
-audio.volume = Math.min(1, Math.max(0, Number(config.volume ?? .7)));
+let level = Math.min(1, Math.max(0, Number(config.volume ?? .7)));
+let muted = false;
+let gainNode = null;
+const volumeLocked = (() => { const a = new Audio(); a.volume = .5; return a.volume !== .5; })();
+function ensureGain() {
+  if (!volumeLocked || gainNode) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const context = new Ctx();
+  gainNode = context.createGain();
+  context.createMediaElementSource(audio).connect(gainNode);
+  gainNode.connect(context.destination);
+  audio.addEventListener("play", () => context.resume());
+  applyVolume();
+}
+function applyVolume() {
+  if (gainNode) gainNode.gain.value = muted ? 0 : level;
+  else { audio.volume = level; audio.muted = muted; }
+  syncVolume();
+}
+
 const music = make("div", "block music");
 const cover = make("img", "cover");
 if (config.songArt) { cover.referrerPolicy = "no-referrer"; cover.src = config.songArt; }
@@ -399,6 +390,7 @@ const jukebox = addBlock(0, 50, 0, 0x141414, 0x777777);
 const fmt = (t) => Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00";
 async function toggleMusic() {
   if (!audio.paused) return audio.pause();
+  ensureGain();
   try { await audio.play(); } catch { artist.textContent = "song.mp3 not found"; }
 }
 function skip(seconds) {
@@ -413,21 +405,21 @@ function doAct(act, fraction) {
   else if (act === "fwd") skip(10);
   else if (act === "seek") seekTo(fraction);
   else if (act === "vol") setVolume(fraction);
-  else if (act === "mute") audio.muted = !audio.muted;
+  else if (act === "mute") { muted = !muted; applyVolume(); }
 }
 function setVolume(fraction) {
-  audio.muted = false;
-  audio.volume = Math.min(1, Math.max(0, fraction));
+  muted = false;
+  level = Math.min(1, Math.max(0, fraction));
+  applyVolume();
 }
 function syncVolume() {
-  const level = audio.muted ? 0 : audio.volume;
-  const pct = Math.round(level * 100);
+  const shown = muted ? 0 : level;
+  const pct = Math.round(shown * 100);
   vfill.style.width = pct + "%"; vknob.style.left = pct + "%";
   vpct.textContent = pct + "%";
-  muteBtn.innerHTML = level === 0 ? ICON_MUTE : ICON_VOL;
+  muteBtn.innerHTML = shown === 0 ? ICON_MUTE : ICON_VOL;
 }
-audio.addEventListener("volumechange", syncVolume);
-syncVolume();
+applyVolume();
 function syncMusic() {
   const playing = !audio.paused;
   playBtn.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
@@ -506,7 +498,7 @@ function layout() {
     links.forEach((_, i) => place("link" + i, i % 2 ? 104 : -104, 285 - Math.floor(i / 2) * 62, -80, 0, .68));
     place("music", 0, 100, -40, 0, .72);
     panels.stitle.object.visible = false;
-    place("status", 500, 220, 150, -Math.PI / 2.6, .85);
+    place("status", 0, -12 - (status.offsetHeight || 150) * .36, -40, 0, .72);
     jukebox.position.set(0, -60, -40);
     jukebox.visible = false;
   } else {
@@ -537,13 +529,13 @@ const hint = () => {
   $("hint").classList.remove("fade");
   clearTimeout(hintTimer);
   hintTimer = setTimeout(() => $("hint").classList.add("fade"), 7000);
-  $("hint").textContent = touch ? (portrait ? "drag to look • turn right for status" : "drag to look • arrows to move")
+  $("hint").textContent = touch ? "drag to look • ✥ to move"
     : locked() ? "WASD move · SPACE up · C down · Q/E seek · Z/X volume · SHIFT cursor" : pendingLook ? "click anywhere to enter mouse-look" : "drag to look · WASD move · SHIFT mouse-look";
 };
 
 function reset() {
   camera.position.set(0, 170, portrait ? 620 : 420);
-  yaw = 0; pitch = portrait ? .08 : .05; velocity.y = 0;
+  yaw = 0; pitch = portrait ? .08 : innerHeight < 500 ? -.12 : .05; velocity.y = 0;
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -565,7 +557,7 @@ function aimed() {
 
 let drag = null, dragged = false;
 addEventListener("pointerdown", (e) => {
-  if (e.target.closest(".hotbar, .joy")) return;
+  if (e.target.closest(".hotbar, .stick, .lift")) return;
   if (pendingLook && !locked() && !touch) { pendingLook = false; document.body.requestPointerLock?.(); hint(); }
   dragged = false;
   if (!locked()) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, total: 0 };
@@ -595,8 +587,8 @@ addEventListener("keydown", (e) => {
       else enterLook();
     }
   }
-  if (e.code === "KeyZ") setVolume(audio.volume - .1);
-  if (e.code === "KeyX") setVolume(audio.volume + .1);
+  if (e.code === "KeyZ") setVolume(level - .1);
+  if (e.code === "KeyX") setVolume(level + .1);
   if (e.code === "KeyQ") skip(-10);
   if (e.code === "KeyE") skip(10);
   const n = /^Digit([1-9])$/.exec(e.code);
@@ -604,11 +596,36 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => keys.clear());
-for (const button of $("joy").querySelectorAll("button")) {
+for (const button of $("lift").querySelectorAll("button")) {
   const key = button.dataset.k;
-  button.addEventListener("pointerdown", (e) => { e.preventDefault(); button.setPointerCapture(e.pointerId); keys.add(key); });
-  for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(end, () => keys.delete(key));
+  const release = () => { keys.delete(key); button.classList.remove("held"); };
+  button.addEventListener("pointerdown", (e) => { e.preventDefault(); button.setPointerCapture(e.pointerId); keys.add(key); button.classList.add("held"); });
+  for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(end, release);
 }
+const stick = $("stick"), knobEl = stick.firstElementChild;
+const stickKeys = ["KeyW", "KeyS", "KeyA", "KeyD"];
+let stickId = null;
+function moveStick(e) {
+  const r = stick.getBoundingClientRect(), max = r.width / 2 - 20;
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const len = Math.hypot(dx, dy);
+  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+  knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+  const dead = 14;
+  stickKeys.forEach((k) => keys.delete(k));
+  if (dy < -dead) keys.add("KeyW");
+  if (dy > dead) keys.add("KeyS");
+  if (dx < -dead) keys.add("KeyA");
+  if (dx > dead) keys.add("KeyD");
+}
+function endStick() {
+  stickId = null;
+  knobEl.style.transform = "";
+  stickKeys.forEach((k) => keys.delete(k));
+}
+stick.addEventListener("pointerdown", (e) => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
+stick.addEventListener("pointermove", (e) => { if (e.pointerId === stickId) moveStick(e); });
+for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) stick.addEventListener(end, endStick);
 
 const clock = new THREE.Clock();
 let lastAim = null;
@@ -637,7 +654,6 @@ function tick() {
     drifting.forEach((b) => { b.rotation.x += dt * .08; b.rotation.y += dt * .05; });
   }
   stars.position.copy(p);
-  planet.rotation.y += dt * .01; moon.rotation.y += dt * .03;
   const now = performance.now() / 1000; let bob = 0;
   for (const k in panels) { const pn = panels[k]; pn.object.position.y = pn.baseY + Math.sin(now * .8 + bob++) * 5; }
   if (meteorLife <= 0 && Math.random() < dt * .25) {
