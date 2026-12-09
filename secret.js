@@ -1,9 +1,15 @@
-const CONFIG = {
-  songTitle: "cardigan",
-  songArtist: "taylor swift",
-  songArt: "https://i.pinimg.com/736x/e7/b0/22/e7b022a7bd2664d160a6af52a97e4e33.jpg",
+window.CONFIG = {
+  songTitle: "Laputa",
+  songArtist: "Panchiko",
+  songArt: "https://i.pinimg.com/736x/c3/cc/f0/c3ccf064e7ea87445220c8179099da94.jpg",
+  songFile: "song.mp3",
+  volume: 0.7,
   discordId: "1254501331130126347",
   socialUrl: "https://discord.com/users/1254501331130126347",
+  location: "somewhere",
+  birthday: "NOV 08",
+  timeZone: "Asia/Riyadh",
+  refreshMs: 30000,
   socials: {
     instagram: "https://instagram.com/throwvoid",
     twitter: "https://x.com/Hexadecimalty",
