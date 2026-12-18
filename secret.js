@@ -5,7 +5,7 @@ const CONFIG = {
   discordId: "1254501331130126347",
   socialUrl: "https://discord.com/users/1254501331130126347",
   socials: {
-    instagram: "https://instagram.com/throwvoid",
+    instagram: "https://instagram.com/0xvoided",
     twitter: "https://x.com/Hexadecimalty",
     tiktok: "https://tiktok.com/@throwvoid"
   }
